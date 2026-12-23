@@ -22,9 +22,11 @@ class AppController:
     # ------------------------------------------------ 1. profil
     def start(self):
         user_id = self._choose_profile()
-        if user_id is None:                         # fenêtre fermée : on quitte
-            self.view.close()
+        # Aucun profil sélectionné
+        if user_id is None:
+            self.view.destroy()
             return
+        self.view.show()
         self.db.mark_used(user_id)
         self.user = self.db.get_user(user_id)
         self.view.set_user(self.user.pseudo)

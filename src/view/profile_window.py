@@ -18,6 +18,7 @@ class ProfileWindow(tk.Toplevel):
 
     def __init__(self, parent, profiles=None, error=None, defaults=None):
         super().__init__(parent)
+        self.state("zoomed")
         self.resizable(False, False)
         # transient sur une fenêtre masquée rendrait celle-ci invisible
         if parent.winfo_viewable():

@@ -15,14 +15,28 @@ ZONE_NAMES = ["Z1 Récupération", "Z2 Endurance", "Z3 Tempo", "Z4 Seuil", "Z5 M
 class MainWindow(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Heart Rate Monitor")
-        self.geometry("1150x680")
+        self.title("PulseTrack")
+        self.attributes("-fullscreen", True)
+        self.bind("<Escape>", self._toggle_fullscreen)
+        self.withdraw()  # on masque la fenêtre principale tant que le profil n'est pas choisi
         self.controller = None
         self._updating_list = False
         self._build()
 
+    def _toggle_fullscreen(self, event=None):
+        """Active ou désactive le plein écran."""
+        self.attributes(
+            "-fullscreen",
+            not self.attributes("-fullscreen")
+        )
+    
     def set_controller(self, controller):
         self.controller = controller
+
+    def show(self):
+        """Affiche la fenêtre principale."""
+        self.deiconify()
+        self.lift()
 
     # ------------------------------------------------ construction
     def _build(self):
@@ -71,8 +85,8 @@ class MainWindow(tk.Tk):
             self.controller.session_selected(int(selection[0]))
 
     # ------------------------------------------------ interface attendue par le contrôleur
-    def ask_profile(self, error=None, defaults=None, previous=None):
-        return ProfileWindow.ask(self, error, defaults, previous)
+    def ask_profile(self, profiles=None, error=None, previous=None):
+        return ProfileWindow.ask(self, profiles, error, previous)
 
     def ask_file(self):
         return filedialog.askopenfilename(
