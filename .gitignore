@@ -4,3 +4,6 @@ __pycache__/
 
 #Ignore database files
 *.db
+
+#Ignore data files
+data/

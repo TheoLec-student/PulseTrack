@@ -72,7 +72,7 @@ class MainWindow(tk.Tk):
 
     # ------------------------------------------------ interface attendue par le contrôleur
     def ask_profile(self, error=None, defaults=None):
-        return ProfileDialog.ask(self, error, defaults)
+        return ProfileWindow.ask(self, error, defaults)
 
     def ask_file(self):
         return filedialog.askopenfilename(
