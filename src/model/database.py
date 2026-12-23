@@ -9,7 +9,7 @@ import pandas as pd
 
 
 class Database:
-    def __init__(self, db_path: Optional[Path] = None):
+    def __init__(self, path):
         path = Path(path) # Use the provided path or default to "database.duckdb"
         path.parent.mkdir(parents=True, exist_ok=True) # Create the parent directory if it doesn't exist
         self.conn = duckdb.connect(str(path)) # Connect to the database
