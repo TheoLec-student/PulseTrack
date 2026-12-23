@@ -23,7 +23,7 @@ class Database:
         # Create the tables users
         c.execute("""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARYKEY DEFAULT nextval('users_id_seq'),
+                id INTEGER PRIMARY KEY DEFAULT nextval('users_id_seq'),
                 pseudo TEXT NOT NULL,
                 age INTEGER NOT NULL,
                 fcmax INTEGER, fcrepos INTEGER, sv1 INTEGER, sv2 INTEGER
