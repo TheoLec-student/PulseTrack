@@ -28,6 +28,9 @@ class Database:
                 age INTEGER NOT NULL,
                 fcmax INTEGER, fcrepos INTEGER, sv1 INTEGER, sv2 INTEGER
             )""")
+        # Colonnes ajoutées après coup : toujours APRÈS la création de la table
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_path VARCHAR")
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS use_count INTEGER DEFAULT 0")
         # Create the tables sessions
         c.execute("""
             CREATE TABLE IF NOT EXISTS sessions (
@@ -48,10 +51,17 @@ class Database:
             )""")
 
     # User methods
-    def get_user(self) -> Optional[Profile]:
-        """Get the first user from the database."""
+
+    def list_profiles(self) -> list:
+        rows = self.conn.execute(
+            "SELECT id, pseudo, photo_path, use_count FROM users ORDER BY id").fetchall()
+        return [dict(zip(("id", "pseudo", "photo_path", "use_count"), r)) for r in rows]
+
+    def get_user(self, user_id: int) -> Optional[Profile]:
+        """Get a user from its ID."""
         row = self.conn.execute(
-            "SELECT id, pseudo, age, fcmax, fcrepos, sv1, sv2 FROM users ORDER BY id LIMIT 1").fetchone()
+            "SELECT id, pseudo, age, fcmax, fcrepos, sv1, sv2 FROM users WHERE id = ?",
+            [user_id]).fetchone()
         if row is None:
             return None
         return Profile(id=row[0], pseudo=row[1], age=row[2], fcmax=row[3],
@@ -62,6 +72,13 @@ class Database:
         return self.conn.execute(
             "INSERT INTO users (pseudo, age, fcmax, fcrepos, sv1, sv2) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
             [p.pseudo, p.age, p.fcmax, p.fcrepos, p.sv1, p.sv2]).fetchone()[0]
+
+    def set_photo(self, user_id: int, photo_path: str):
+        self.conn.execute("UPDATE users SET photo_path = ? WHERE id = ?", [photo_path, user_id])
+
+    def mark_used(self, user_id: int):
+        self.conn.execute(
+            "UPDATE users SET use_count = COALESCE(use_count, 0) + 1 WHERE id = ?", [user_id])
 
     # Session methods
 
@@ -105,7 +122,7 @@ class Database:
         return dict(zip(["id", "user_id", "date", "source_file", "fcmax_used", "trimp_edwards"], row))
 
     # Hr_sample methods
-    
+
     def get_samples(self, session_id: int) -> pd.DataFrame:
         return self.conn.execute(
             "SELECT time, heart_rate FROM hr_samples WHERE session_id = ? ORDER BY time",

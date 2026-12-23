@@ -71,8 +71,8 @@ class MainWindow(tk.Tk):
             self.controller.session_selected(int(selection[0]))
 
     # ------------------------------------------------ interface attendue par le contrôleur
-    def ask_profile(self, error=None, defaults=None):
-        return ProfileWindow.ask(self, error, defaults)
+    def ask_profile(self, error=None, defaults=None, previous=None):
+        return ProfileWindow.ask(self, error, defaults, previous)
 
     def ask_file(self):
         return filedialog.askopenfilename(

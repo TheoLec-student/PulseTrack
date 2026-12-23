@@ -21,30 +21,61 @@ class AppController:
 
     # ------------------------------------------------ 1. profil
     def start(self):
-        self.user = self.db.get_user()
-        if self.user is None:                       # premier lancement
-            profile = self._ask_profile_until_valid()
-            if profile is None:                     # fenêtre fermée : on quitte
-                self.view.close()
-                return
-            profile.id = self.db.create_user(profile)
-            self.user = profile
+        user_id = self._choose_profile()
+        if user_id is None:                         # fenêtre fermée : on quitte
+            self.view.close()
+            return
+        self.db.mark_used(user_id)
+        self.user = self.db.get_user(user_id)
         self.view.set_user(self.user.pseudo)
         sessions = self.db.list_sessions(self.user.id)
         self.view.set_sessions(sessions)
         if sessions:
             self.session_selected(sessions[0]["id"])
 
-    def _ask_profile_until_valid(self):
+    def _choose_profile(self):
+        """Renvoie l'id du profil choisi ou créé, None si la fenêtre est fermée."""
+        profiles = self.db.list_profiles()
+        for p in profiles:                          # chemins relatifs → complets
+            if p["photo_path"]:
+                p["photo_path"] = str(self.profile_dir / p["photo_path"])
+
         error, previous = None, None
         while True:
-            raw = self.view.ask_profile(error, previous)
-            if raw is None:
+            answer = self.view.ask_profile(profiles, error, previous)
+            if answer is None:
                 return None
+            action, value = answer
+            if action == "select":
+                return value
             try:
-                return Profile.from_form(raw)
+                return self._create_profile(value, profiles)
             except ValueError as exc:
-                error, previous = str(exc), raw
+                error, previous = str(exc), value
+
+    def _create_profile(self, raw, profiles):
+        form = dict(raw)
+        photo = form.pop("photo_path", "")
+        profile = Profile.from_form(form)
+        # Chaque pseudo a son dossier (Windows ignore la casse)
+        if any(p["pseudo"].casefold() == profile.pseudo.casefold() for p in profiles):
+            raise ValueError("Ce pseudo existe déjà.")
+        profile.id = self.db.create_user(profile)
+        if photo:
+            self._save_photo(profile, Path(photo))
+        return profile.id
+
+    def _save_photo(self, profile, source):
+        """Copie la photo dans le dossier du profil, qui reste créé même si la copie échoue."""
+        relative = Path(profile.pseudo) / f"photo{source.suffix.lower()}"
+        target = self.profile_dir / relative
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        except OSError as exc:
+            self.view.show_error("Photo non enregistrée", str(exc))
+            return
+        self.db.set_photo(profile.id, relative.as_posix())
 
     # ------------------------------------------------ 2-3-4-5. import → stockage → calcul → affichage
     def import_requested(self):
